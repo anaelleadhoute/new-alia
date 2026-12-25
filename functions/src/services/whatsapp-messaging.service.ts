@@ -169,7 +169,7 @@ export class WhatsAppMessagingService {
               text: textFromImage,
             });
 
-        const aiAnswer = await this.openAI.askWithoutContext(prompt, LLM_Model.gpt_5);
+        const aiAnswer = await this.openAI.askWithoutContext(prompt, LLM_Model.main);
 
         user.messages.push(
           { role: 'user', content: prompt, mediaContent: true, time: new Date().getTime() },

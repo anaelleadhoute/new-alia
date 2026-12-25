@@ -27,6 +27,16 @@ Newest entries at the top. Dates are absolute.
 - **Not done:** where the browser runs for WhatsApp (own Google Cloud service or rented) is to be decided. `main` still
   uses gpt-5, which is shut down: this needs `ALIA_MODEL=gpt-5.4`. Booking and forms with approval are WA-61.
 
+## 2026-12-25 — The AI models OpenAI shut down are replaced (WA-63)
+
+- On the test bot, "Bonjour" arrived but `gpt-5` answered `model_not_found`. Answers now use **gpt-5.4**, small jobs
+  (choosing what to remember) **gpt-5.4-mini**. `ALIA_MODEL` still overrides the first one for a trial.
+- Both names are in one place, `LLM_Model` in `openai.service.ts`, now called `main` and `small` instead of a version.
+- Tried for real, without any setting: French, Russian and English; memory from one message to the next; a photographed
+  bill; a voice note that set a reminder. Bench on memory and documents (6 questions, 1 run): 99/100, ₪0.11 per reply,
+  of which memory ₪0.003. The full bench of 16 Dec already used gpt-5.4 (96/100, ₪0.07), without the memory cost.
+- Not deployed: the test bot still runs the old version with the old models and the old WhatsApp key.
+
 ## 2026-12-16 — Quality bench: 53 questions, graded, with the cost of each reply (WA-55)
 
 - **gpt-5 and gpt-5-mini are shut down by OpenAI** (404 "deprecated"): Alia's answers and her memory both use them on

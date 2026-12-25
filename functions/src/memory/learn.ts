@@ -92,7 +92,7 @@ export async function learnFrom(memories: Memory[], userText: string, answer: st
     const response = await getOpenAiInstance()
       .getClient()
       .responses.create({
-        model: LLM_Model.gpt_5_mini,
+        model: LLM_Model.small,
         instructions: LEARN_INSTRUCTIONS,
         input: learnInput(memories, userText, answer),
         reasoning: { effort: 'low' },
