@@ -5,6 +5,28 @@ Newest entries at the top. Dates are absolute.
 
 ---
 
+## 2026-12-25 — Alia opens a real browser on public sites (WA-60)
+
+- New tool `use_browser` (`src/browser/`): Alia names a site and what to find; a separate small model (gpt-5.4-mini,
+  or `ALIA_BROWSER_MODEL`) reads the page as text with numbered buttons and picks one action at a time. It knows
+  nothing about the user, and Alia only gets its answer. The user first gets "one minute…" in their language.
+- **Four sites**, exact addresses only (`sites.ts`): bus.co.il, Bituach Leumi, gov.il, Haifa city hall. Left out: rail,
+  Israel Post and Jerusalem (they refuse robots), nadlan.gov.il and Netanya (their terms forbid them).
+- **Limits in code, not only in the prompt:** never leaves the site, sends a form (POST), fills a personal field, presses
+  send / pay / book / log in, or types an ID, phone, card or e-mail. Stops at a CAPTCHA and gives the link. A new empty
+  window each time, erased after. 2 visits, 75 s in all per message, 18 actions per visit.
+- **Off by default:** without `ALIA_BROWSER` the tool and its instructions don't exist, so production doesn't change.
+  `ALIA_BROWSER=chrome` uses the Chrome of this computer (`chrome-visible` to watch); a `wss://` address uses a remote one.
+- **Tried through Alia with gpt-5.4** (3 questions, 2 rounds): on average **52 s and ₪0.14** per request (15-77 s,
+  ₪0.08-0.22), against ₪0.07 for an ordinary reply. Bus, Bituach Leumi and gov.il answers match the pages. One bus answer
+  gave 08:40 but not 07:15. bus.co.il is the least reliable: its form erases text typed too fast, hence slow typing.
+  With the computer busy, the bus and gov.il visits failed; Alia said so and gave no invented times.
+- `chat/clean.ts` removes source codes such as "citeturn0search0" that the model sometimes writes instead of a link.
+- 13 browser tests (small local website, Chrome needed for 4 of them), 1 for the clean-up. All unit tests pass except
+  the PDF one of the bench, which also fails on `main` with Node 24 (CI has Node 22).
+- **Not done:** where the browser runs for WhatsApp (own Google Cloud service or rented) is to be decided. `main` still
+  uses gpt-5, which is shut down: this needs `ALIA_MODEL=gpt-5.4`. Booking and forms with approval are WA-61.
+
 ## 2026-12-16 — Quality bench: 53 questions, graded, with the cost of each reply (WA-55)
 
 - **gpt-5 and gpt-5-mini are shut down by OpenAI** (404 "deprecated"): Alia's answers and her memory both use them on

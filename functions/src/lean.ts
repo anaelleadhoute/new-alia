@@ -219,7 +219,10 @@ app.post('/webhook', async (req: Request, res: Response) => {
     }
 
     const name: string | undefined = value?.contacts?.[0]?.profile?.name;
-    const turn = await answerTurn({ store, phone: from, text, name, defaultLanguage: DEFAULT_LANG, attachments });
+    const turn = await answerTurn({
+      store, phone: from, text, name, defaultLanguage: DEFAULT_LANG, attachments,
+      notify: (m) => sendWhatsApp(phoneNumberId, from, m),
+    });
     console.log(`[lean] (${turn.language}) answered${turn.isNew ? ' a new user' : ''}`);
 
     await sendWhatsApp(phoneNumberId, from, turn.reply);

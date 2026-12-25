@@ -187,7 +187,8 @@ async function main() {
     }
     const started = Date.now();
     realLog(dim('  …'));
-    const turn = await answerTurn({ store, phone: phoneFor(current), text, name: current, defaultLanguage, attachments });
+    const turn = await answerTurn({ store, phone: phoneFor(current), text, name: current, defaultLanguage, attachments,
+      notify: async (m) => realLog(`\n${cyan('Alia ›')} ${m}`) });
     if (turn.heard) realLog(dim(`  🎤 heard: ${turn.heard}`));
     realLog(`\n${cyan('Alia ›')} ${turn.reply}\n${dim(`  (${((Date.now() - started) / 1000).toFixed(1)}s)`)}`);
     const changes = await turn.finish();

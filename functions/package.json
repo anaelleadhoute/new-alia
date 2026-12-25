@@ -40,6 +40,7 @@
     "openai": "^6.47.0",
     "pdf-parse": "^1.1.1",
     "pdf-text-reader": "^3.0.1",
+    "playwright-core": "^1.66.1",
     "reflect-metadata": "^0.2.1",
     "typedi": "^0.10.0",
     "zod": "^3.23.8"
