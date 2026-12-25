@@ -84,7 +84,7 @@ export class User {
     if (data.createdAt) {
       Object.assign(this, user);
     } else {
-      this.model = LLM_Model.gpt_5_mini;
+      this.model = LLM_Model.small;
       this.phone = data.phone.includes('whatsapp')
         ? phone!
         : `whatsapp:${formatPhone(phone!)}`;

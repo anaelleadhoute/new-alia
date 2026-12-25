@@ -25,7 +25,7 @@ export class LLMService {
     previousResponseId?: string,
   ): Promise<Response> {
     return this.openai.responses.create({
-      model: process.env.ALIA_MODEL || LLM_Model.gpt_5,
+      model: process.env.ALIA_MODEL || LLM_Model.main,
       input,
       previous_response_id: previousResponseId,
       tools: [WEB_SEARCH_TOOL, ...tools],

@@ -11,9 +11,15 @@ import * as fs from 'fs';
 export const REASONING_EFFORT = 'medium';
 
 
+/**
+ * The OpenAI models Alia uses, in one place: OpenAI shuts models down (gpt-5 and gpt-5-mini in December 2026), and
+ * then every call fails with "model_not_found". Dates: https://platform.openai.com/docs/deprecations
+ */
 export enum LLM_Model {
-  gpt_5 = 'gpt-5',
-  gpt_5_mini = 'gpt-5-mini',
+  /** Writes the answers. */
+  main = 'gpt-5.4',
+  /** Small jobs, such as choosing what to remember. */
+  small = 'gpt-5.4-mini',
 }
 
 export const WEB_SEARCH_TOOL: WebSearchTool = {
@@ -40,10 +46,10 @@ export class OpenAIService {
 
   getModel(content: string) {
     if (this.getTokens(content) > 150) {
-      return LLM_Model.gpt_5;
+      return LLM_Model.main;
     }
 
-    return LLM_Model.gpt_5_mini;
+    return LLM_Model.small;
   }
 
   async askWithContext(prompt: string, user: User) {

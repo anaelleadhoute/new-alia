@@ -72,7 +72,7 @@ export class PdfService {
           totalChunks: chunks.length,
         })!;
 
-        const translation = await this.openAI.askWithoutContext(prompt, LLM_Model.gpt_5_mini);
+        const translation = await this.openAI.askWithoutContext(prompt, LLM_Model.small);
 
         const partPrefix = chunks.length > 1 ? getPdfMessages(userLanguage, { part: i + 1, total: chunks.length }).part : '';
         await this.wa.sendMessage(phone, partPrefix + translation);

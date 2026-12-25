@@ -234,7 +234,7 @@ async function main() {
   );
   if (!cases.length)
     throw new Error(`No question matches --only ${only.join(',')}`);
-  const model = process.env.ALIA_MODEL || LLM_Model.gpt_5;
+  const model = process.env.ALIA_MODEL || LLM_Model.main;
   const { rate, source } = await usdToIls();
   const date = today();
   installMeter();

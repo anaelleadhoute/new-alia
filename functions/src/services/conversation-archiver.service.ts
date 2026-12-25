@@ -99,7 +99,7 @@ export class ConversationArchiverService {
 
         const { data } = await this.openAiService.askWithModelAndTool<ConversationSummary>(
             prompt,
-            LLM_Model.gpt_5_mini,
+            LLM_Model.small,
             conversationSchema,
         );
 
