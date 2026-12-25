@@ -14,6 +14,7 @@ import { SKILLS } from '../skills/catalog';
 import { Reminder, remindersPrompt } from '../reminders/reminders';
 import { reminderTools } from '../reminders/tools';
 import { shopTools, ShopToolState } from '../shopping/shops';
+import { browserPrompt, browserTools } from '../browser/tools';
 import { Attachment, historyText, refusal, transcribe } from './attachments';
 import { getOrCreateProfile, Profile, recentHistory, saveTurn, userId, UserStore } from '../memory/store';
 
@@ -38,6 +39,8 @@ export interface TurnInput {
   defaultLanguage: Language;
   /** Photos, PDFs or a voice note sent with (or instead of) the text. */
   attachments?: Attachment[];
+  /** Sends a short message before the reply, when Alia needs a minute (browser). */
+  notify?: (message: string) => Promise<void>;
 }
 
 export interface Turn {
@@ -67,7 +70,7 @@ const SORRY: Record<string, Record<Language, string>> = {
   },
 };
 
-export async function answerTurn({ store, phone, text: raw, name, defaultLanguage, attachments = [] }: TurnInput): Promise<Turn> {
+export async function answerTurn({ store, phone, text: raw, name, defaultLanguage, attachments = [], notify }: TurnInput): Promise<Turn> {
   const parsed = parseLanguage(raw);
   const id = userId(phone);
 
@@ -127,12 +130,13 @@ export async function answerTurn({ store, phone, text: raw, name, defaultLanguag
       recentHistory(profile?.history),
       profile
         ? {
-            extraInstructions: [memoryPrompt(memories), skillsPrompt(SKILLS, profile.skills), remindersPrompt(reminders)].join('\n\n'),
+            extraInstructions: [memoryPrompt(memories), skillsPrompt(SKILLS, profile.skills), remindersPrompt(reminders), browserPrompt()].filter(Boolean).join('\n\n'),
             extraTools: [
               ...memoryTools(store, id, toolState),
               ...skillTools(store, id, SKILLS),
               ...reminderTools(store, id, language),
               ...shopTools(shopState),
+              ...browserTools(language, notify),
             ],
             attachments: files,
           }
