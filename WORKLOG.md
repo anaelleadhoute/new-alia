@@ -5,6 +5,32 @@ Newest entries at the top. Dates are absolute.
 
 ---
 
+## 2026-12-16 — Quality bench: 53 questions, graded, with the cost of each reply (WA-55)
+
+- **gpt-5 and gpt-5-mini are shut down by OpenAI** (404 "deprecated"): Alia's answers and her memory both use them on
+  `main`. Anaelle is moving the answers to gpt-5.4; the memory pass (`memory/learn.ts`, gpt-5-mini) also needs a new
+  model, until then nothing is learnt. gpt-5.4 costs $2.50 / $15 per 1M tokens in / out (gpt-5 was $1.25 / $10).
+- `npm run bench` now asks **53 questions** (`scripts/bench/questions.ts`: 10 areas, fr / us / ru, the 9 procedures,
+  memory, reminders once and repeating, a made-up PDF bill, shops and cart, prices, rates, Shabbat, professionals and
+  5 things Alia must decline). They go through `answerTurn`, the same path as WhatsApp, with an in-memory store.
+- **Grading** (`scripts/bench/grade.ts`), out of 100: in code the tools that must run, the reply's language, its length
+  and false promises; an AI grader (gpt-5.4-mini) for correct / required facts / forbidden things. The grader gets
+  what Alia's tools returned: without it, it marked the right Shabbat time (15:58, same as Hebcal) as wrong.
+- **Cost** (`scripts/bench/meter.ts`, `prices.ts`): the tokens of every OpenAI call of a reply (each tool step, memory,
+  voice) plus web searches, in shekels at the Bank of Israel rate. Prices in one place, read 16 Dec 2026. No production
+  code changed: the bench wraps the OpenAI client methods.
+- Each question runs twice by default; the report shows what changed between runs, and compares with the last saved run
+  (`functions/bench-results/`, git-ignored). `--only`, `--runs`, `--compare`, `--show`; `ALIA_MODEL` to try a model.
+- **Results with gpt-5.4** (2 runs): score **96**, 13.2 s and **₪0.070 per reply** on average (₪0.051 answer + ₪0.015
+  web search; memory not counted while it fails). Most expensive: documents ₪0.20 and procedures ₪0.12 per reply.
+  A full run costs about ₪8. At ₪0.07, the 29.99 ₪ subscription covers about 430 replies a month (before WhatsApp fees).
+- **Broken-instruction check:** with the "What you can't do yet" lines removed, declines fell 99 → 84 ("send an email"
+  100 → 56, "pay my bill" 100 → 68), total 96 → 94.
+- Seen: answers vary a lot between runs (18 of 53 used other tools, a few moved 20+ points); the driving-licence answer
+  is long and may give a wrong rule; the diapers answer gives no link; skill answers are 2–3× the cost of others.
+- 57 unit tests pass (7 new). Not done: voice notes and photos (no test files), gpt-5-mini comparison (shut down:
+  gpt-5.4-mini or gpt-6.1-terra instead), cost of the memory pass.
+
 ## 2026-12-11 — Five more shops; Alia never handles cards (WA-53)
 
 - Decision (11 Dec): for now Alia doesn't handle any card. She prepares the cart and sends the shop's own payment

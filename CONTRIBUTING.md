@@ -72,6 +72,11 @@ npm run test:unit
 
 The unit tests need no keys and never call OpenAI, Firestore or WhatsApp. If you add a feature, add tests in `functions/scripts/unit/`.
 
+**Quality bench.** Before merging a change to Alia's instructions, tools or model, run `npm run bench` from `functions/`
+before and after the change (on `main`, then on your branch). It asks about 50 fixed questions, grades the replies and
+prints a score, the time and the cost per area, then compares with the previous run. It calls OpenAI (about ₪8 per
+run), so it is not part of the automatic checks. Questions are in `functions/scripts/bench/questions.ts`.
+
 ## Trying Alia
 
 From `functions/`, `npm run chat` opens the terminal chat (see the top of `scripts/chat.ts` for its commands). It needs your own `functions/.env` with `OPENAI_API_KEY=`; see `functions/.env.example`. Each message costs a few cents.
@@ -94,5 +99,6 @@ From `functions/`, `npm run chat` opens the terminal chat (see the top of `scrip
 - [ ] The Jira key in the pull request title and the commit messages
 - [ ] Checks are green
 - [ ] Tests added for new behaviour
+- [ ] Changed Alia's instructions, tools or model? `npm run bench` before and after, and the scores in the pull request
 - [ ] A short entry at the top of `WORKLOG.md`: what changed, what was checked, what is not done
 - [ ] No keys, phone numbers or personal data in the code
