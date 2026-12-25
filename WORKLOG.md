@@ -5,6 +5,19 @@ Newest entries at the top. Dates are absolute.
 
 ---
 
+## 2026-12-25 — CD: the test bot redeploys itself after a merge (WA-67)
+
+- `.github/workflows/tests.yml`: new `deploy-test` job, `needs: test`, only on a push to `main`. Once type-check and
+  unit tests pass, it redeploys `leanbot` and `leanReminders` to `alia-test-7e33c` — no more running the deploy
+  command by hand after every merge.
+- `--project alia-test-7e33c` is hardcoded in the workflow, so it can never reach the live `what-the-gpt` project.
+- Needs two GitHub repo secrets, not added by this PR: `FIREBASE_TOKEN` (from `firebase login:ci`, run locally) and
+  `ENV_FILE` (the contents of `functions/.env`, since that file is git-ignored and Firebase needs it present to
+  deploy it alongside the functions). Nothing secret is written to the repo.
+- **Not tested**: no secrets exist yet, so the `deploy-test` job hasn't actually run. Needs a real merge to `main`
+  after the secrets are added to confirm it deploys and that `--token` isn't rejected (newer `firebase-tools`
+  deprecates `--token` in favour of a service account; it should still work but hasn't been confirmed on v14).
+
 ## 2026-12-25 — A project guide for Claude Code (WA-64)
 
 - `CLAUDE.md`: Claude Code reads it at the start of every session. What Alia is, how a message travels, where things are,

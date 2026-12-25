@@ -1,5 +1,6 @@
 # Type-checks the code and runs the unit tests on every push and pull request.
 # No keys needed: the unit tests never call OpenAI, Firestore or WhatsApp.
+# On main, once those pass, deploy-test redeploys the test bot to alia-test-7e33c.
 name: Tests
 
 on:
@@ -33,3 +34,35 @@ jobs:
 
       - name: Unit tests
         run: npm run test:unit
+
+  deploy-test:
+    name: Deploy to alia-test
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # functions/.env is git-ignored; Firebase needs it present to deploy it alongside the functions.
+      - name: Write functions/.env from the ENV_FILE secret
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: printf '%s' "$ENV_FILE" > .env
+
+      - name: Deploy leanbot + leanReminders to alia-test-7e33c
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: npx firebase-tools@14 deploy --only functions:leanbot,functions:leanReminders --project alia-test-7e33c --token "$FIREBASE_TOKEN"
