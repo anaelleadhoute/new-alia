@@ -15,3 +15,6 @@ node_modules/
 
 # Quality bench results (npm run bench)
 bench-results/
+
+# Improvement reports (npm run report): private, never committed
+reports/

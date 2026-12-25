@@ -47,6 +47,8 @@ export class AssistantService {
       attachments?: Attachment[];
       /** Called for each tool Alia runs (used by the measurement script). */
       onTool?: (name: string, args: string) => void;
+      /** Called when a tool fails or returns an error. */
+      onToolError?: (name: string, message: string) => void;
     } = {},
   ): Promise<string> {
     (options.extraTools || []).forEach((t) => this.mcpServer.registerTool(t));
@@ -116,6 +118,7 @@ export class AssistantService {
 
           if (result.isError) {
             console.error(`[mcp] Tool ${toolName} returned an error: ${textContent}`);
+            options.onToolError?.(toolName, textContent);
           }
 
           input.push({
@@ -125,6 +128,7 @@ export class AssistantService {
           });
         } catch (err: any) {
           console.error(`[mcp] Tool ${toolName} failed:`, err);
+          options.onToolError?.(toolName, String(err?.message || err));
           input.push({
             type: 'function_call_output',
             call_id: toolCall.call_id,

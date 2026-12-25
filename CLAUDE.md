@@ -37,6 +37,7 @@ Read `CONTRIBUTING.md` before changing anything, and the top entries of `WORKLOG
 | `skills/catalog.ts` | Step-by-step skills |
 | `memory/` | What Alia remembers about each user |
 | `reminders/` | Creating and sending reminders |
+| `conversations/` | Testers' messages kept 30 days for the report, off unless `ALIA_KEEP_CONVERSATIONS=on` |
 | `shopping/` | Shop search and payment links |
 | `browser/` | Real browser on a few public sites, off unless `ALIA_BROWSER` is set |
 | `services/openai.service.ts` | AI model names, in `LLM_Model` |
@@ -50,6 +51,7 @@ npx tsc --noEmit -p .       # type-check
 npm run test:unit           # unit tests, no keys needed
 npm run chat                # talk to Alia in the terminal (real OpenAI calls, a few cents each)
 npm run bench               # quality score, about ₪8: before and after a change to instructions, tools or model
+npm run report              # weekly improvement report, a private file in functions/reports/: never in GitHub or Jira
 ```
 
 Use Node 22, like the server and the GitHub checks. With Node 24, the PDF test in `bench.test.ts` is known to fail.

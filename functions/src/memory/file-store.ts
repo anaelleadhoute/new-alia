@@ -4,14 +4,17 @@
  * Without a path it keeps everything in memory only (used by the tests).
  */
 import * as fs from 'fs';
+import { randomUUID } from 'crypto';
 import { Memory } from './memory';
 import { Profile, UserStore } from './store';
 import { Reminder } from '../reminders/reminders';
+import { StoredExchange } from '../conversations/log';
 
 interface Data {
   nextId: number;
   users: Record<string, { profile?: Profile; memories: Memory[] }>;
   reminders?: Reminder[];
+  conversations?: StoredExchange[];
 }
 
 export function fileStore(path?: string): UserStore {
@@ -66,6 +69,10 @@ export function fileStore(path?: string): UserStore {
       if (u.profile) {
         u.profile.history = [];
         u.profile.skills = [];
+        const { logId } = u.profile;
+        if (logId) data.conversations = (data.conversations || []).filter((e) => e.logId !== logId);
+        delete u.profile.logId;
+        u.profile.clearedAt = Date.now();
       }
       data.reminders = reminders().filter((r) => r.userId !== id);
       save();
@@ -112,6 +119,26 @@ export function fileStore(path?: string): UserStore {
     async restoreReminder(reminder) {
       reminders().push(reminder);
       save();
+    },
+
+    async keepExchange(id, exchange) {
+      const profile = data.users[id]?.profile;
+      if (!profile || (profile.clearedAt || 0) >= exchange.at) return;
+      profile.logId ??= randomUUID();
+      (data.conversations ??= []).push({ ...exchange, logId: profile.logId });
+      save();
+    },
+
+    async listExchanges(from, to) {
+      return (data.conversations || []).filter((e) => e.at >= from && e.at < to).sort((a, b) => a.at - b.at);
+    },
+
+    async deleteOldExchanges(now = Date.now()) {
+      const before = data.conversations?.length || 0;
+      if (!before) return 0;
+      data.conversations = data.conversations!.filter((e) => e.expireAt > now);
+      save();
+      return before - data.conversations.length;
     },
   };
 }

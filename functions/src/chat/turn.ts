@@ -15,6 +15,7 @@ import { Reminder, remindersPrompt } from '../reminders/reminders';
 import { reminderTools } from '../reminders/tools';
 import { shopTools, ShopToolState } from '../shopping/shops';
 import { browserPrompt, browserTools } from '../browser/tools';
+import { keepNotice, makeExchange, Outcome } from '../conversations/log';
 import { Attachment, historyText, refusal, transcribe } from './attachments';
 import { getOrCreateProfile, Profile, recentHistory, saveTurn, userId, UserStore } from '../memory/store';
 
@@ -41,6 +42,8 @@ export interface TurnInput {
   attachments?: Attachment[];
   /** Sends a short message before the reply, when Alia needs a minute (browser). */
   notify?: (message: string) => Promise<void>;
+  /** Keep this exchange for the improvement report (testers only, see conversations/log.ts). */
+  keepConversations?: boolean;
 }
 
 export interface Turn {
@@ -70,7 +73,8 @@ const SORRY: Record<string, Record<Language, string>> = {
   },
 };
 
-export async function answerTurn({ store, phone, text: raw, name, defaultLanguage, attachments = [], notify }: TurnInput): Promise<Turn> {
+export async function answerTurn({ store, phone, text: raw, name, defaultLanguage, attachments = [], notify, keepConversations }: TurnInput): Promise<Turn> {
+  const startedAt = Date.now();
   const parsed = parseLanguage(raw);
   const id = userId(phone);
 
@@ -110,12 +114,31 @@ export async function answerTurn({ store, phone, text: raw, name, defaultLanguag
   }
   const language = parsed.language || profile?.language || defaultLanguage;
 
+  // Test conversations: a tester is told first, and only what they write after that is kept.
+  const told = !!profile?.keepNoticeAt;
+  const toolsUsed: string[] = [];
+  const errors: string[] = [];
+  const keep = async (outcome: Outcome, answer: string, ms: number) => {
+    if (!keepConversations || !profile || !told) return;
+    try {
+      const exchange = { at: startedAt, language, question: kept, answer, tools: toolsUsed, ms, outcome, errors };
+      await store.keepExchange(id, makeExchange(exchange, name || profile.name));
+    } catch (err: any) {
+      console.error('[turn] keeping the exchange failed:', err?.message || err);
+    }
+  };
+
   if (problem || voiceFailed) {
+    const reply = SORRY[problem ? 'too_big' : 'voice'][language] || SORRY[problem ? 'too_big' : 'voice'][Language.US];
+    const ms = Date.now() - startedAt;
     return {
-      reply: SORRY[problem ? 'too_big' : 'voice'][language] || SORRY[problem ? 'too_big' : 'voice'][Language.US],
+      reply,
       language,
       isNew,
-      finish: async () => null,
+      finish: async () => {
+        await keep(problem ? 'too_big' : 'voice_failed', reply, ms);
+        return null;
+      },
     };
   }
 
@@ -139,20 +162,33 @@ export async function answerTurn({ store, phone, text: raw, name, defaultLanguag
               ...browserTools(language, notify),
             ],
             attachments: files,
+            onTool: (tool) => toolsUsed.push(tool),
+            onToolError: (tool, message) => errors.push(`${tool}: ${message}`),
           }
         : { attachments: files },
     );
     answered = true;
   } catch (err: any) {
     console.error('[turn] assistant failed:', err?.message || err);
+    errors.push(`assistant: ${err?.message || err}`);
     answer =
       language === Language.FRENCH
         ? 'Désolé, une erreur est survenue. Réessayez.'
         : 'Sorry, something went wrong. Please try again.';
   }
 
+  const ms = Date.now() - startedAt;
+  const tellNow = !!keepConversations && !!profile && !told && answered;
+
   const finish = async (): Promise<MemoryChanges | null> => {
+    await keep(answered ? 'answered' : 'error', answer, ms);
     if (!profile || !answered) return null;
+    // finish() runs once the reply was sent, so the tester has received the notice.
+    if (tellNow) {
+      await store
+        .setProfile(id, { keepNoticeAt: Date.now() })
+        .catch((err) => console.error('[turn] saving the notice date failed:', err?.message || err));
+    }
     try {
       await saveTurn(
         store,
@@ -175,7 +211,7 @@ export async function answerTurn({ store, phone, text: raw, name, defaultLanguag
   };
 
   return {
-    reply: [answer, ...(answered ? shopState.links : []), isNew && answered && memoryIntro(language)].filter(Boolean).join('\n\n'),
+    reply: [answer, ...(answered ? shopState.links : []), isNew && answered && memoryIntro(language), tellNow && keepNotice(language)].filter(Boolean).join('\n\n'),
     language,
     isNew,
     heard,

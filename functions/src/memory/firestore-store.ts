@@ -1,11 +1,14 @@
 /**
  * Firestore backend for the WhatsApp bot: users/{id} holds the profile,
- * users/{id}/memories/{memoryId} the memories.
+ * users/{id}/memories/{memoryId} the memories. conversations/{id} holds the testers' kept messages, which
+ * carry a random code instead of the user id (see conversations/log.ts).
  */
+import { randomUUID } from 'crypto';
 import * as admin from 'firebase-admin';
 import { Memory, MemoryChanges } from './memory';
 import { Profile, UserStore } from './store';
 import { Reminder } from '../reminders/reminders';
+import { StoredExchange } from '../conversations/log';
 
 export function firestoreStore(): UserStore {
   if (!admin.apps.length) admin.initializeApp();
@@ -14,11 +17,25 @@ export function firestoreStore(): UserStore {
   const memoriesCol = (id: string) => userDoc(id).collection('memories');
   // Waiting reminders of all users in one collection, so the scheduler finds the due ones with one query.
   const remindersCol = db.collection('reminders');
+  const conversationsCol = db.collection('conversations');
   const toReminder = (d: FirebaseFirestore.DocumentSnapshot) => ({ ...(d.data() as Omit<Reminder, 'id'>), id: d.id });
 
   const listMemories = async (id: string): Promise<Memory[]> => {
     const snap = await memoriesCol(id).orderBy('createdAt').get();
     return snap.docs.map((d) => ({ ...(d.data() as Omit<Memory, 'id'>), id: d.id }));
+  };
+
+  /** Deletes everything a query finds, in groups: Firestore takes at most 500 changes at once. */
+  const deleteFound = async (query: FirebaseFirestore.Query): Promise<number> => {
+    let deleted = 0;
+    for (;;) {
+      const snap = await query.limit(400).get();
+      if (snap.empty) return deleted;
+      const batch = db.batch();
+      snap.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      deleted += snap.size;
+    }
   };
 
   return {
@@ -59,10 +76,15 @@ export function firestoreStore(): UserStore {
     },
 
     async deleteAllMemories(id) {
+      // First close the door (clearedAt), then delete the kept messages, and only then forget their code: if
+      // this stops half way, asking again finishes the job.
+      await userDoc(id).set({ clearedAt: Date.now() }, { merge: true });
+      const logId = (await userDoc(id).get()).data()?.logId;
+      if (logId) await deleteFound(conversationsCol.where('logId', '==', logId));
       const snap = await memoriesCol(id).get();
       const batch = db.batch();
       snap.docs.forEach((d) => batch.delete(d.ref));
-      batch.set(userDoc(id), { history: [], skills: [] }, { merge: true });
+      batch.set(userDoc(id), { history: [], skills: [], logId: admin.firestore.FieldValue.delete() }, { merge: true });
       (await remindersCol.where('userId', '==', id).get()).docs.forEach((d) => batch.delete(d.ref));
       await batch.commit();
       return snap.size;
@@ -106,6 +128,27 @@ export function firestoreStore(): UserStore {
 
     async restoreReminder({ id, ...data }) {
       await remindersCol.doc(id).set(data);
+    },
+
+    async keepExchange(id, exchange) {
+      // In a transaction, so a "delete everything" at the same moment can't leave a message behind.
+      await db.runTransaction(async (tx) => {
+        const profile = (await tx.get(userDoc(id))).data() as Profile | undefined;
+        if (!profile || (profile.clearedAt || 0) >= exchange.at) return;
+        const logId = profile.logId || randomUUID();
+        // Always written, so that this transaction and a deletion can't both go through unseen.
+        tx.set(userDoc(id), { logId }, { merge: true });
+        tx.set(conversationsCol.doc(), { ...exchange, logId });
+      });
+    },
+
+    async listExchanges(from, to) {
+      const snap = await conversationsCol.where('at', '>=', from).where('at', '<', to).orderBy('at').get();
+      return snap.docs.map((d) => d.data() as StoredExchange);
+    },
+
+    async deleteOldExchanges(now = Date.now()) {
+      return deleteFound(conversationsCol.where('expireAt', '<=', now));
     },
   };
 }

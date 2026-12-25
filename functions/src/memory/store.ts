@@ -9,6 +9,7 @@ import { Message } from '../models/gpt';
 import { Memory, MemoryChanges } from './memory';
 import { SkillProgress } from '../skills/skills';
 import { Reminder } from '../reminders/reminders';
+import { Exchange, StoredExchange } from '../conversations/log';
 
 /** Messages sent back to the AI as conversation history (user + assistant turns). */
 export const HISTORY_MAX = 12;
@@ -26,6 +27,13 @@ export interface Profile {
   skills?: SkillProgress[];
   /** The WhatsApp number (its Meta id) this user last wrote to: reminders are sent from it. */
   waPhoneNumberId?: string;
+  // Test conversations (see conversations/log.ts).
+  /** Random code carried by this user's kept messages. */
+  logId?: string;
+  /** When this tester was told that messages are kept. Nothing is kept before. */
+  keepNoticeAt?: number;
+  /** Last "delete everything": messages that arrived before it are never kept. */
+  clearedAt?: number;
 }
 
 export interface UserStore {
@@ -37,7 +45,7 @@ export interface UserStore {
   applyMemoryChanges(id: string, changes: MemoryChanges): Promise<void>;
   /** Deletes the given memories; returns how many existed. */
   deleteMemories(id: string, ids: string[]): Promise<number>;
-  /** "Delete everything": all memories, the conversation history, ongoing procedures and waiting reminders. The profile itself stays. */
+  /** "Delete everything": all memories, the conversation history, ongoing procedures, waiting reminders and kept test conversations. The profile itself stays. */
   deleteAllMemories(id: string): Promise<number>;
 
   // Reminders (see reminders/). Waiting ones only: a sent or cancelled reminder is removed.
@@ -51,6 +59,14 @@ export interface UserStore {
   claimReminder(reminderId: string): Promise<Reminder | null>;
   /** Puts a claimed reminder back: after a failed send, or with its next date when it repeats. */
   restoreReminder(reminder: Reminder): Promise<void>;
+
+  // Test conversations (see conversations/log.ts).
+  /** Keeps one exchange, unless the user has asked to delete everything since it began. */
+  keepExchange(id: string, exchange: Exchange): Promise<void>;
+  /** Everyone's kept exchanges between two dates, oldest first. Used by the report only. */
+  listExchanges(from: number, to: number): Promise<StoredExchange[]>;
+  /** Deletes the exchanges past their date; returns how many. */
+  deleteOldExchanges(now?: number): Promise<number>;
 }
 
 export function userId(phone: string): string {

@@ -35,6 +35,7 @@ import { userId } from '../src/memory/store';
 import { SKILLS } from '../src/skills/catalog';
 import { deliverDue } from '../src/reminders/deliver';
 import { Attachment, kindOf, splitPath } from '../src/chat/attachments';
+import { keepingIsOn } from '../src/conversations/log';
 import * as os from 'os';
 import { formatDue } from '../src/reminders/reminders';
 import { Language } from '../src/models/User';
@@ -143,6 +144,7 @@ async function main() {
     rl.prompt();
   };
   prompt();
+  await store.deleteOldExchanges();
 
   // Due reminders pop up in the chat, as they would arrive on WhatsApp. Checked every 5 seconds;
   // on the real bot a scheduler does it every 5 minutes.
@@ -188,7 +190,7 @@ async function main() {
     const started = Date.now();
     realLog(dim('  …'));
     const turn = await answerTurn({ store, phone: phoneFor(current), text, name: current, defaultLanguage, attachments,
-      notify: async (m) => realLog(`\n${cyan('Alia ›')} ${m}`) });
+      notify: async (m) => realLog(`\n${cyan('Alia ›')} ${m}`), keepConversations: keepingIsOn() });
     if (turn.heard) realLog(dim(`  🎤 heard: ${turn.heard}`));
     realLog(`\n${cyan('Alia ›')} ${turn.reply}\n${dim(`  (${((Date.now() - started) / 1000).toFixed(1)}s)`)}`);
     const changes = await turn.finish();

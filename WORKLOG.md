@@ -5,6 +5,27 @@ Newest entries at the top. Dates are absolute.
 
 ---
 
+## 2026-12-25 — Improvement report, and the testers' conversations it reads (WA-23)
+
+- Decision (Anaelle, 25 Dec, on the ticket): real messages are kept, **for the test bot and its testers only**. To be
+  decided again before real users, with the lawyer's answer (WA-49).
+- `conversations/log.ts` + `chat/turn.ts`: keeps the question and answer texts, date, language, tool names, response time
+  and errors. No files, phone number or name: entries carry a random code saved only on the user's profile. E-mails, long
+  numbers, passwords and the user's WhatsApp name are hidden in the text. Other details people write do stay.
+- **Off by default** (`ALIA_KEEP_CONVERSATIONS`). Each tester is told once, under an answer, in their language; the code
+  keeps nothing that arrived before. The privacy page has a new section.
+- Deleted after 30 days by `leanReminders`, and at once by "delete everything". "Forget …" does not remove them.
+- `npm run report`: the last 7 days of the test bot, or `--from chat` / `--from bench`. Code finds errors, slow, long or
+  wrong-language answers and false promises; gpt-5.4 finds the rest, groups it and suggests 3 fixes; counts are made in
+  code. The report is a private file in `functions/reports/` (git-ignored).
+- Tried on the bench run of 16 Dec with the broken instruction (53 answers): it found the shut-down memory model, the
+  "send an e-mail" failure, and answers without their links. Of the 7 answers the bench scored under 80, it flagged 4.
+  It also flagged answers the bench scored 100: at least one rightly (restaurants announced "Booking pages:" with no link).
+- Tried with the real model and a temporary file: notice, an ID number hidden, then "supprime tout" erased everything.
+- 88 unit tests pass (10 new). Alia's instructions and tools did not change, so no new bench run.
+- **Not tested:** the Firestore part (type-checked only) and the report on the test bot's database, for lack of access.
+  A reply WhatsApp refuses to send is not recorded. Not checked: who can open the Firestore of `alia-test-7e33c`.
+
 ## 2026-12-25 — A project guide for Claude Code (WA-64)
 
 - `CLAUDE.md`: Claude Code reads it at the start of every session. What Alia is, how a message travels, where things are,
