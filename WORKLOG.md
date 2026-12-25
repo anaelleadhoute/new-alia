@@ -5,6 +5,12 @@ Newest entries at the top. Dates are absolute.
 
 ---
 
+## 2026-12-25 — A project guide for Claude Code (WA-64)
+
+- `CLAUDE.md`: Claude Code reads it at the start of every session. What Alia is, how a message travels, where things are,
+  the commands, how to put the test bot online, and what never to do.
+- No code changed. The paths and commands were checked against the repo.
+
 ## 2026-12-25 — Three dots while Alia prepares her answer (WA-62)
 
 - `chat/typing.ts` + `lean.ts`: the user's message is marked as read and WhatsApp's three dots appear at once. WhatsApp
