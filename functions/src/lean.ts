@@ -23,6 +23,7 @@ import { answerTurn, LANGS } from './chat/turn';
 import { firestoreStore } from './memory/firestore-store';
 import { userId } from './memory/store';
 import { deliverDue, Delivery } from './reminders/deliver';
+import { keepTyping } from './chat/typing';
 import { Attachment, kindOf, MAX_BYTES } from './chat/attachments';
 
 const store = firestoreStore();
@@ -133,6 +134,15 @@ async function sendWhatsApp(phoneNumberId: string, to: string, body: string) {
   }
 }
 
+/** Marks the user's message as read and shows the three dots. Short timeout: the answer may be waiting for it. */
+function showTyping(phoneNumberId: string, messageId: string) {
+  return axios.post(
+    `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`,
+    { messaging_product: 'whatsapp', status: 'read', message_id: messageId, typing_indicator: { type: 'text' } },
+    { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` }, timeout: 3000 },
+  );
+}
+
 // Minimal privacy policy page, so the app has a valid Privacy Policy URL for Meta.
 app.get('/privacy', (_req: Request, res: Response) => {
   res.status(200).type('html').send(`<!doctype html>
@@ -174,6 +184,7 @@ app.get('/webhook', (req: Request, res: Response) => {
 // Important: on Cloud Functions the instance is frozen once the response is sent,
 // so we must finish all work (AI + reply) BEFORE returning 200.
 app.post('/webhook', async (req: Request, res: Response) => {
+  let stopTyping: (() => Promise<void>) | undefined;
   try {
     const value = req.body?.entry?.[0]?.changes?.[0]?.value;
     const message = value?.messages?.[0];
@@ -201,6 +212,8 @@ app.post('/webhook', async (req: Request, res: Response) => {
       return res.status(200).send('ok');
     }
 
+    if (message.id) stopTyping = keepTyping(() => showTyping(phoneNumberId, message.id));
+
     // Text, or a photo, a PDF or a voice note (with its caption as the text).
     const media = message.image || message.document || message.audio;
     const text: string = message.text?.body || media?.caption || '';
@@ -208,12 +221,14 @@ app.post('/webhook', async (req: Request, res: Response) => {
     if (media?.id) {
       const kind = kindOf(media.mime_type, media.filename);
       if (!kind) {
+        await stopTyping?.();
         await sendWhatsApp(phoneNumberId, from, 'I can read photos, PDFs and voice notes. Can you send it as one of those, or type it?');
         return res.status(200).send('ok');
       }
       attachments.push({ ...kind, data: await downloadMedia(media.id, MAX_BYTES[kind.kind]), filename: media.filename });
     }
     if (!text && !attachments.length) {
+      await stopTyping?.();
       await sendWhatsApp(phoneNumberId, from, 'Send me a message, a photo, a PDF or a voice note 🙂');
       return res.status(200).send('ok');
     }
@@ -225,6 +240,7 @@ app.post('/webhook', async (req: Request, res: Response) => {
     });
     console.log(`[lean] (${turn.language}) answered${turn.isNew ? ' a new user' : ''}`);
 
+    await stopTyping?.();
     await sendWhatsApp(phoneNumberId, from, turn.reply);
     console.log(`[lean] replied to ${from}`);
 
@@ -246,6 +262,7 @@ app.post('/webhook', async (req: Request, res: Response) => {
   } catch (e) {
     // Message only: the full axios error includes the request headers, so the WhatsApp token.
     console.error('[lean] handler error:', (e as any)?.message || e);
+    await stopTyping?.();
     return res.status(200).send('ok');
   }
 });

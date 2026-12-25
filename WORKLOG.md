@@ -5,6 +5,16 @@ Newest entries at the top. Dates are absolute.
 
 ---
 
+## 2026-12-25 — Three dots while Alia prepares her answer (WA-62)
+
+- `chat/typing.ts` + `lean.ts`: the user's message is marked as read and WhatsApp's three dots appear at once. WhatsApp
+  removes them after about 25 s or when a message is sent, so they are renewed every 10 s until the answer is ready.
+- Before sending the answer, Alia waits for a dots request still on its way (3 s at most): otherwise the dots could come
+  back after the answer. If WhatsApp refuses the dots, the answer is still sent.
+- Only for allowed numbers, once per message (not on Meta's retries).
+- 3 unit tests. Also tried through the real webhook with a fake WhatsApp and a 23 s answer: dots at 0, 10 and 20 s, none
+  after the answer. **Not seen on a phone yet:** needs the Meta key (WA-6).
+
 ## 2026-12-25 — Alia opens a real browser on public sites (WA-60)
 
 - New tool `use_browser` (`src/browser/`): Alia names a site and what to find; a separate small model (gpt-5.4-mini,
