@@ -68,8 +68,9 @@ export function firestoreStore(): UserStore {
       return snap.size;
     },
 
-    async addReminder(id, { text, dueAt }) {
-      const data = { userId: id, text, dueAt, createdAt: Date.now() };
+    async addReminder(id, { text, dueAt, repeat, anchor }) {
+      // Firestore refuses undefined fields: a one-time reminder has no repeat or anchor at all.
+      const data = { userId: id, text, dueAt, createdAt: Date.now(), ...(repeat ? { repeat, anchor } : {}) };
       const ref = await remindersCol.add(data);
       return { ...data, id: ref.id };
     },

@@ -1,7 +1,18 @@
 /** Unit tests for reminders: Israel time, the rules, the tools and delivery (no network). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDue, israelTimeToMs, MAX_ATTEMPTS, MAX_PENDING, refusal, reminderMessage, remindersPrompt, WINDOW_MS } from '../../src/reminders/reminders';
+import {
+  formatDue,
+  israelLocal,
+  israelTimeToMs,
+  MAX_ATTEMPTS,
+  MAX_PENDING,
+  nextDue,
+  refusal,
+  reminderMessage,
+  remindersPrompt,
+  WINDOW_MS,
+} from '../../src/reminders/reminders';
 import { reminderTools } from '../../src/reminders/tools';
 import { deliverDue, Delivery } from '../../src/reminders/deliver';
 import { fileStore } from '../../src/memory/file-store';
@@ -122,4 +133,108 @@ test('"forget everything" also removes the reminders, for that user only', async
   await store.deleteAllMemories('u1');
   assert.equal((await store.listReminders('u1')).length, 0);
   assert.equal((await store.listReminders('u2')).length, 1);
+});
+
+// Repeating reminders (WA-30)
+
+const at = (local: string) => israelTimeToMs(local)!;
+
+test('repeating: the next date keeps the day and the hour', () => {
+  assert.equal(israelLocal(at('2026-12-10T09:00')), '2026-12-10T09:00');
+  assert.equal(israelLocal(at('2027-07-10T21:30')), '2027-07-10T21:30');
+  const monthly31 = { repeat: 'monthly' as const, anchor: '2027-01-31T09:00' };
+  // Last day of a shorter month, then back on the 31st.
+  assert.equal(israelLocal(nextDue(monthly31, at('2027-01-31T09:00'))!), '2027-02-28T09:00');
+  assert.equal(israelLocal(nextDue(monthly31, at('2027-02-28T09:00'))!), '2027-03-31T09:00');
+  // Summer time starts on 26 March 2027: still 09:00 on the clock.
+  const weekly = { repeat: 'weekly' as const, anchor: '2027-03-21T09:00' };
+  assert.equal(nextDue(weekly, at('2027-03-21T09:00')), Date.UTC(2027, 2, 28, 6, 0));
+  assert.equal(israelLocal(nextDue({ repeat: 'yearly', anchor: '2028-02-29T09:00' }, at('2028-02-29T09:00'))!), '2029-02-28T09:00');
+  // Times missed while it waited are skipped: one message, then the next one in the future.
+  assert.equal(israelLocal(nextDue({ repeat: 'weekly', anchor: '2026-12-06T09:00' }, at('2026-12-30T12:00'))!), '2027-01-03T09:00');
+  // Ten years on, still found.
+  assert.equal(israelLocal(nextDue({ repeat: 'weekly', anchor: '2026-12-06T09:00' }, at('2036-12-01T12:00'))!), '2036-12-07T09:00');
+  assert.equal(nextDue({}, NOW), undefined);
+});
+
+test('repeating: the tool saves how often, and refuses other patterns', async () => {
+  const store = await storeWith('u1');
+  const [set] = reminderTools(store, 'u1', Language.FRENCH);
+  const when = new Date(Date.now() + 2 * 24 * 3600_000).toISOString().slice(0, 10) + 'T09:00';
+  assert.match(said(await set.handler({ text: 'Payer le loyer', when, repeat: 'monthly' })), /à 09:00, then every month \(Israel time\)/);
+  assert.match(said(await set.handler({ text: 'Médicament', when, repeat: 'daily' })), /weekly, monthly or yearly only/);
+  const [r] = await store.listReminders('u1');
+  assert.equal(r.repeat, 'monthly');
+  assert.equal(r.anchor, when);
+  assert.match(remindersPrompt([r]), /at 09:00, then every month: Payer le loyer/);
+});
+
+test('repeating: a monthly reminder is sent every month until it is cancelled', async () => {
+  const store = await storeWith('u1');
+  await store.addReminder('u1', { text: 'Payer le loyer', dueAt: at('2026-12-10T09:00'), repeat: 'monthly', anchor: '2026-12-10T09:00' });
+  const sent: Delivery[] = [];
+  const send = async (d: Delivery) => void sent.push(d);
+  for (const [month, next] of [['2026-12-10', '2027-01-10'], ['2027-01-10', '2027-02-10'], ['2027-02-10', '2027-03-10']]) {
+    const now = at(`${month}T09:01`);
+    assert.equal((await deliverDue(store, send, { now, outsideWindow: true })).sent, 1);
+    const waiting = await store.listReminders('u1');
+    assert.equal(waiting.length, 1);
+    assert.equal(israelLocal(waiting[0].dueAt), `${next}T09:00`);
+    // Not sent twice in the same month.
+    assert.equal((await deliverDue(store, send, { now, outsideWindow: true })).sent, 0);
+  }
+  assert.equal(sent.length, 3);
+  assert.equal(sent[2].message, '⏰ Rappel : Payer le loyer');
+  // "Stop the rent reminder" → nothing more.
+  const [, cancel] = reminderTools(store, 'u1', Language.FRENCH);
+  assert.equal(said(await cancel.handler({ id: (await store.listReminders('u1'))[0].id })), 'Cancelled.');
+  assert.equal((await deliverDue(store, send, { now: at('2027-03-10T09:01'), outsideWindow: true })).sent, 0);
+  assert.equal(sent.length, 3);
+});
+
+test('repeating: when a month fails 3 times it is lost, but the next month is still planned', async () => {
+  const store = await storeWith('u1');
+  await store.addReminder('u1', { text: 'x', dueAt: at('2026-12-10T09:00'), repeat: 'monthly', anchor: '2026-12-10T09:00' });
+  const fail = async () => {
+    throw new Error('network');
+  };
+  const realError = console.error;
+  console.error = () => undefined;
+  try {
+    const now = at('2026-12-10T09:01');
+    for (let i = 1; i < MAX_ATTEMPTS; i++) await deliverDue(store, fail, { now, outsideWindow: true });
+    assert.deepEqual(await deliverDue(store, fail, { now, outsideWindow: true }), { sent: 0, failed: 0, dropped: 1, waiting: 0 });
+  } finally {
+    console.error = realError;
+  }
+  const [r] = await store.listReminders('u1');
+  assert.equal(israelLocal(r.dueAt), '2027-01-10T09:00');
+  assert.equal(r.attempts, undefined);
+});
+
+test('repeating: if saving the next date fails too, the run still sends the other reminders', async () => {
+  const store = await storeWith('u1', 'u2');
+  await store.addReminder('u1', { text: 'rent', dueAt: at('2026-12-10T09:00'), repeat: 'monthly', anchor: '2026-12-10T09:00' });
+  await store.addReminder('u2', { text: 'other', dueAt: at('2026-12-10T09:00') });
+  const sent: string[] = [];
+  const send = async ({ reminder }: Delivery) => {
+    if (reminder.userId === 'u1') throw new Error('network');
+    sent.push(reminder.text);
+  };
+  const realError = console.error;
+  console.error = () => undefined;
+  try {
+    const now = at('2026-12-10T09:01');
+    for (let i = 1; i < MAX_ATTEMPTS; i++) await deliverDue(store, send, { now, outsideWindow: true });
+    sent.length = 0;
+    await store.addReminder('u2', { text: 'other', dueAt: at('2026-12-10T09:00') });
+    store.restoreReminder = async () => {
+      throw new Error('database down');
+    };
+    const result = await deliverDue(store, send, { now, outsideWindow: true });
+    assert.equal(result.dropped, 1);
+    assert.deepEqual(sent, ['other']);
+  } finally {
+    console.error = realError;
+  }
 });

@@ -10,7 +10,7 @@ export class TransportationTool {
   }
 
   getTool(): McpTool {
-    const { toolDef, fieldDef, fieldValues } = this.getToolDef(this.language)!;
+    const { toolDef, fieldDef, fieldValues } = this.getToolDef();
 
     return {
       name: 'transportationGuide',
@@ -79,32 +79,12 @@ export class TransportationTool {
     };
   }
 
-  private getToolDef(language: Language) {
-    switch (language) {
-      case Language.FRENCH:
-        return {
-          toolDef:
-            'Guide des transports en Israël pour les nouveaux immigrants',
-          fieldDef: 'La catégorie de transport',
-          fieldValues: [
-            'public-transport',
-            'private',
-            'micro-mobility',
-            'digital',
-          ],
-        };
-      case Language.US:
-      case Language.RUSSIAN:
-        return {
-          toolDef: 'Transportation guide in Israel for new immigrants',
-          fieldDef: 'The transportation category',
-          fieldValues: [
-            'public-transport',
-            'private',
-            'micro-mobility',
-            'digital',
-          ],
-        };
-    }
+  /** In English for every user: Alia still answers in the user's language. */
+  private getToolDef() {
+    return {
+      toolDef: 'Transportation guide in Israel for new immigrants',
+      fieldDef: 'The transportation category',
+      fieldValues: ['public-transport', 'private', 'micro-mobility', 'digital'],
+    };
   }
 }

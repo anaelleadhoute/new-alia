@@ -10,7 +10,7 @@ export class HealthcareTool {
   }
 
   getTool(): McpTool {
-    const { toolDef, fieldDef, fieldValues } = this.getToolDef(this.language)!;
+    const { toolDef, fieldDef, fieldValues } = this.getToolDef();
 
     return {
       name: 'healthcareNavigator',
@@ -80,22 +80,12 @@ export class HealthcareTool {
     };
   }
 
-  private getToolDef(language: Language) {
-    switch (language) {
-      case Language.FRENCH:
-        return {
-          toolDef:
-            'Navigateur du système de santé israélien pour les nouveaux immigrants',
-          fieldDef: "La catégorie d'information santé",
-          fieldValues: ['system', 'health-fund', 'process', 'usage'],
-        };
-      case Language.US:
-      case Language.RUSSIAN:
-        return {
-          toolDef: 'Israeli healthcare system navigator for new immigrants',
-          fieldDef: 'The healthcare information category',
-          fieldValues: ['system', 'health-fund', 'process', 'usage'],
-        };
-    }
+  /** In English for every user: Alia still answers in the user's language. */
+  private getToolDef() {
+    return {
+      toolDef: 'Israeli healthcare system navigator for new immigrants',
+      fieldDef: 'The healthcare information category',
+      fieldValues: ['system', 'health-fund', 'process', 'usage'],
+    };
   }
 }

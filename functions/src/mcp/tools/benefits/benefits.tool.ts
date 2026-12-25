@@ -10,7 +10,7 @@ export class BenefitsTool {
   }
 
   getTool(): McpTool {
-    const { toolDef, fieldDef, fieldValues } = this.getToolDef(this.language)!;
+    const { toolDef, fieldDef, fieldValues } = this.getToolDef();
 
     return {
       name: 'benefitsFinder',
@@ -89,29 +89,13 @@ export class BenefitsTool {
     };
   }
 
-  private getToolDef(language: Language) {
-    switch (language) {
-      case Language.FRENCH:
-        return {
-          toolDef:
-            'Trouve les avantages et droits disponibles pour les nouveaux immigrants (Olim Chadashim)',
-          fieldDef: "La catégorie d'avantage",
-          fieldValues: ['absorption', 'tax', 'health', 'education', 'customs'],
-        };
-      case Language.RUSSIAN:
-        return {
-          toolDef:
-            'Найти доступные льготы и права для новых иммигрантов (Олим Хадашим)',
-          fieldDef: 'Категория льгот',
-          fieldValues: ['absorption', 'tax', 'health', 'education', 'customs'],
-        };
-      case Language.US:
-        return {
-          toolDef:
-            'Find available benefits and rights for new immigrants (Olim Chadashim)',
-          fieldDef: 'The benefit category',
-          fieldValues: ['absorption', 'tax', 'health', 'education', 'customs'],
-        };
-    }
+  /** In English for every user: Alia still answers in the user's language. */
+  private getToolDef() {
+    return {
+      toolDef:
+        'Find available benefits and rights for new immigrants (Olim Chadashim)',
+      fieldDef: 'The benefit category',
+      fieldValues: ['absorption', 'tax', 'health', 'education', 'customs'],
+    };
   }
 }

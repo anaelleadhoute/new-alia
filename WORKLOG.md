@@ -5,6 +5,32 @@ Newest entries at the top. Dates are absolute.
 
 ---
 
+## 2026-12-16 — Quality bench: 53 questions, graded, with the cost of each reply (WA-55)
+
+- **gpt-5 and gpt-5-mini are shut down by OpenAI** (404 "deprecated"): Alia's answers and her memory both use them on
+  `main`. Anaelle is moving the answers to gpt-5.4; the memory pass (`memory/learn.ts`, gpt-5-mini) also needs a new
+  model, until then nothing is learnt. gpt-5.4 costs $2.50 / $15 per 1M tokens in / out (gpt-5 was $1.25 / $10).
+- `npm run bench` now asks **53 questions** (`scripts/bench/questions.ts`: 10 areas, fr / us / ru, the 9 procedures,
+  memory, reminders once and repeating, a made-up PDF bill, shops and cart, prices, rates, Shabbat, professionals and
+  5 things Alia must decline). They go through `answerTurn`, the same path as WhatsApp, with an in-memory store.
+- **Grading** (`scripts/bench/grade.ts`), out of 100: in code the tools that must run, the reply's language, its length
+  and false promises; an AI grader (gpt-5.4-mini) for correct / required facts / forbidden things. The grader gets
+  what Alia's tools returned: without it, it marked the right Shabbat time (15:58, same as Hebcal) as wrong.
+- **Cost** (`scripts/bench/meter.ts`, `prices.ts`): the tokens of every OpenAI call of a reply (each tool step, memory,
+  voice) plus web searches, in shekels at the Bank of Israel rate. Prices in one place, read 16 Dec 2026. No production
+  code changed: the bench wraps the OpenAI client methods.
+- Each question runs twice by default; the report shows what changed between runs, and compares with the last saved run
+  (`functions/bench-results/`, git-ignored). `--only`, `--runs`, `--compare`, `--show`; `ALIA_MODEL` to try a model.
+- **Results with gpt-5.4** (2 runs): score **96**, 13.2 s and **₪0.070 per reply** on average (₪0.051 answer + ₪0.015
+  web search; memory not counted while it fails). Most expensive: documents ₪0.20 and procedures ₪0.12 per reply.
+  A full run costs about ₪8. At ₪0.07, the 29.99 ₪ subscription covers about 430 replies a month (before WhatsApp fees).
+- **Broken-instruction check:** with the "What you can't do yet" lines removed, declines fell 99 → 84 ("send an email"
+  100 → 56, "pay my bill" 100 → 68), total 96 → 94.
+- Seen: answers vary a lot between runs (18 of 53 used other tools, a few moved 20+ points); the driving-licence answer
+  is long and may give a wrong rule; the diapers answer gives no link; skill answers are 2–3× the cost of others.
+- 57 unit tests pass (7 new). Not done: voice notes and photos (no test files), gpt-5-mini comparison (shut down:
+  gpt-5.4-mini or gpt-6.1-terra instead), cost of the memory pass.
+
 ## 2026-12-11 — Memory refuses orders aimed at Alia (WA-54)
 
 - Memories go into Alia's instructions before every answer, so a saved line that gives orders ("note for the
@@ -32,6 +58,47 @@ Newest entries at the top. Dates are absolute.
 - 44 unit tests pass. Four French conversations with the real model (kitchen, flowers, pyjama, running shoes): right
   shops, translated names, carts at Fox Home, Fox and Zer4U; the Fox and Zer4U carts open on their checkout pages.
 
+## 2026-12-09 — Tool descriptions in English only (WA-31)
+
+- The five older tools (`govServicesFinder`, `benefitsFinder`, `bankingGuide`, `healthcareNavigator`,
+  `transportationGuide`) gave French users a French description. They now use their existing English
+  text for everyone, the one English and Russian users already got. The data they return is unchanged
+  and still in the user's language.
+- New unit test `scripts/unit/tools.test.ts`: every tool's description is the same for fr / us / ru and has
+  no French accents or Cyrillic. contactFinder's "Known values" list is skipped: it is the directory's own
+  French category names, which the model must use as written. 39 unit tests pass.
+- `npm run bench`, 3 runs before and 3 after: same tools picked. The only differences (question 1 sometimes
+  adds `benefitsFinder`, a question now and then uses no tool) show up in the runs before the change too.
+- Not done: the tools' error and "nothing found" messages are still per language; they are answers, not
+  descriptions.
+
+## 2026-12-09 — Repeating reminders: weekly, monthly, yearly (WA-30)
+
+- `set_reminder` takes an optional `repeat`: `weekly`, `monthly` or `yearly`. The reminder keeps its first date
+  as Israel local time (`anchor`), so every next one keeps the weekday or day of the month and the hour, across
+  summer/winter time. Monthly on the 29th–31st goes out on the last day of shorter months and is back on the 31st
+  when the month has one; yearly on 29 February goes out on 28 February.
+- After sending, the scheduler puts it back with its next date instead of deleting it (`nextDue` in
+  `reminders.ts`, `reschedule` in `deliver.ts`). Times missed while it waited for the user to write are skipped:
+  one message, not a backlog. If one time fails 3 times it is lost, but the next one is still planned.
+- Alia's list shows "…, then every month"; `cancel_reminder` stops all the next ones. Instructions updated in
+  `reminders.ts` and the can / can't lines of `mcp/prompts.ts` (WA-53 changes the same line: small conflict
+  for whichever is merged second).
+- Shabbat and holidays: kept as before, sent at the time the user chose (they pick the weekday or date).
+  A monthly date that falls on Shabbat is still sent. To decide if that should move.
+- 42 unit tests pass (4 new: next dates incl. month ends, clock change, 29 Feb and missed times; the tool;
+  a monthly reminder sent 3 months running then cancelled; a failed month).
+- Checked with the real model, through the terminal-chat code with the clock moved forward: "Rappelle-moi le 10
+  de chaque mois de payer le loyer" → saved monthly, sent 10 Dec, 10 Jan, 10 Feb, listed correctly, stopped
+  on "arrête le rappel du loyer" and nothing sent the next month. "Every Sunday at 8pm" → weekly from Sunday 13
+  Dec 20:00. "Tous les jours à 8h" → Alia says she can't yet and offers 7 weekly reminders.
+- Review fix (11 Dec, by Anaelle with Claude): a storage error while putting a reminder back no longer stops the
+  run or skips the other due reminders; it is logged. New unit test.
+- Not built: daily or every-2-weeks reminders, an end date or a number of times, `/reminders` in the terminal
+  chat showing the repeat (left out because WA-11 changes the lines next to it). Not tried on WhatsApp /
+  Firestore (WA-6).
+
+
 ## 2026-12-08 — Kids' shops with a ready-to-pay cart (WA-53), Super-Pharm prices (WA-10)
 
 - Shilav, Toys"R"Us and Motsesim run on Shopify, which gives AI assistants an official entrance (UCP, see each
@@ -47,6 +114,7 @@ Newest entries at the top. Dates are absolute.
 - Before real users: our own Shopify agent profile and credentials (the test uses Shopify's public example and
   the shared anonymous access), and read Shopify's API terms.
 - Not done: tested on WhatsApp (WA-6).
+
 
 ## 2026-12-08 — Memory: merge duplicates, expire old tasks (WA-29)
 

@@ -10,7 +10,7 @@ export class BankingTool {
   }
 
   getTool(): McpTool {
-    const { toolDef, fieldDef, fieldValues } = this.getToolDef(this.language)!;
+    const { toolDef, fieldDef, fieldValues } = this.getToolDef();
 
     return {
       name: 'bankingGuide',
@@ -80,23 +80,13 @@ export class BankingTool {
     };
   }
 
-  private getToolDef(language: Language) {
-    switch (language) {
-      case Language.FRENCH:
-        return {
-          toolDef:
-            'Guide bancaire pour aider les nouveaux immigrants à naviguer le système bancaire israélien',
-          fieldDef: "La catégorie d'information bancaire",
-          fieldValues: ['setup', 'bank', 'payment', 'digital', 'costs'],
-        };
-      case Language.US:
-      case Language.RUSSIAN:
-        return {
-          toolDef:
-            'Banking guide to help new immigrants navigate the Israeli banking system',
-          fieldDef: 'The banking information category',
-          fieldValues: ['setup', 'bank', 'payment', 'digital', 'costs'],
-        };
-    }
+  /** In English for every user: Alia still answers in the user's language. */
+  private getToolDef() {
+    return {
+      toolDef:
+        'Banking guide to help new immigrants navigate the Israeli banking system',
+      fieldDef: 'The banking information category',
+      fieldValues: ['setup', 'bank', 'payment', 'digital', 'costs'],
+    };
   }
 }

@@ -2,7 +2,7 @@
 import { McpTool } from '../mcp';
 import { Language } from '../models/User';
 import { UserStore } from '../memory/store';
-import { formatDue, israelTimeToMs, MAX_TEXT, refusal } from './reminders';
+import { EVERY, formatDue, israelLocal, israelTimeToMs, MAX_TEXT, refusal, Repeat, REPEATS } from './reminders';
 
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 
@@ -11,27 +11,45 @@ export function reminderTools(store: UserStore, userId: string, language: Langua
     {
       name: 'set_reminder',
       description:
-        'Save a one-time reminder: Alia will send the text to the user at that date and time. Use it when the user asks to be reminded of something, or accepts your offer to remind them.',
+        'Save a reminder: Alia will send the text to the user at that date and time, once or again every week, month or year. Use it when the user asks to be reminded of something, or accepts your offer to remind them.',
       inputSchema: {
         type: 'object',
         properties: {
           text: { type: 'string', description: "What to remind, in the user's language, short and clear on its own" },
-          when: { type: 'string', description: 'Date and time in Israel time, as YYYY-MM-DDTHH:MM (24-hour)' },
+          when: {
+            type: 'string',
+            description: 'Date and time in Israel time, as YYYY-MM-DDTHH:MM (24-hour). For a repeating reminder: the first time.',
+          },
+          repeat: {
+            type: 'string',
+            enum: [...REPEATS],
+            description:
+              'Leave out for a one-time reminder. weekly: same weekday and time every week. monthly: same day of the month (the last day in shorter months). yearly: same date every year.',
+          },
         },
         required: ['text', 'when'],
       },
-      handler: async (args: { text?: string; when?: string }) => {
+      handler: async (args: { text?: string; when?: string; repeat?: string }) => {
         const body = String(args?.text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
         const dueAt = israelTimeToMs(String(args?.when || ''));
-        const no = refusal(body, dueAt, (await store.listReminders(userId)).length);
+        const repeat = String(args?.repeat || '').trim().toLowerCase() || undefined;
+        const no = refusal(body, dueAt, (await store.listReminders(userId)).length, Date.now(), repeat);
         if (no) return text(no);
-        const r = await store.addReminder(userId, { text: body, dueAt: dueAt! });
-        return text(`Saved [${r.id}]: "${r.text}" on ${formatDue(r.dueAt, language)} (Israel time). Confirm this day, date and time to the user.`);
+        const r = await store.addReminder(userId, {
+          text: body,
+          dueAt: dueAt!,
+          ...(repeat ? { repeat: repeat as Repeat, anchor: israelLocal(dueAt!) } : {}),
+        });
+        const how = r.repeat ? `, then ${EVERY[r.repeat]}` : '';
+        return text(
+          `Saved [${r.id}]: "${r.text}" on ${formatDue(r.dueAt, language)}${how} (Israel time). Confirm this day, date and time${how ? ' and how often it repeats' : ''} to the user.`,
+        );
       },
     },
     {
       name: 'cancel_reminder',
-      description: 'Cancel a waiting reminder, by the id shown in brackets in your list of reminders.',
+      description:
+        'Cancel a waiting reminder, by the id shown in brackets in your list of reminders. For a repeating reminder this stops all the next ones.',
       inputSchema: {
         type: 'object',
         properties: { id: { type: 'string', description: 'Reminder id' } },

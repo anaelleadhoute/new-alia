@@ -10,7 +10,7 @@ export class GovServicesTool {
   }
 
   getTool(): McpTool {
-    const { toolDef, fieldDef, fieldValues } = this.getToolDef(this.language)!;
+    const { toolDef, fieldDef, fieldValues } = this.getToolDef();
 
     return {
       name: 'govServicesFinder',
@@ -99,47 +99,19 @@ export class GovServicesTool {
     };
   }
 
-  private getToolDef(language: Language) {
-    switch (language) {
-      case Language.FRENCH:
-        return {
-          toolDef:
-            'Trouve les services gouvernementaux appropriés pour les démarches administratives en Israël',
-          fieldDef: 'La catégorie de service gouvernemental',
-          fieldValues: [
-            'identity',
-            'social-security',
-            'tax',
-            'municipal',
-            'transportation',
-          ],
-        };
-      case Language.RUSSIAN:
-        return {
-          toolDef:
-            'Найти подходящие государственные услуги для административных процедур в Израиле',
-          fieldDef: 'Категория государственной услуги',
-          fieldValues: [
-            'identity',
-            'social-security',
-            'tax',
-            'municipal',
-            'transportation',
-          ],
-        };
-      case Language.US:
-        return {
-          toolDef:
-            'Find the appropriate government services for administrative procedures in Israel',
-          fieldDef: 'The government service category',
-          fieldValues: [
-            'identity',
-            'social-security',
-            'tax',
-            'municipal',
-            'transportation',
-          ],
-        };
-    }
+  /** In English for every user: Alia still answers in the user's language. */
+  private getToolDef() {
+    return {
+      toolDef:
+        'Find the appropriate government services for administrative procedures in Israel',
+      fieldDef: 'The government service category',
+      fieldValues: [
+        'identity',
+        'social-security',
+        'tax',
+        'municipal',
+        'transportation',
+      ],
+    };
   }
 }

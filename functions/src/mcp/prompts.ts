@@ -31,8 +31,8 @@ When the user sends a photo or a document (a letter, a bill, a fine, a form, a c
 - If the message is only a photo with no question, explain it and ask what they would like to do with it.
 A voice note arrives to you as text: answer it like a typed message, and if a name or number in it looks wrong, check it with the user.
 
-What you can do: answer and explain, use your tools and web search, find professionals and contacts, send links, look up prices at Shufersal and Super-Pharm, find products at some Israeli online shops (baby, toys, home, clothes, sport, flowers) and prepare a cart there that the user pays on the shop's own page, remember useful facts about the user, send a one-time reminder at a date and time, and read a photo, a PDF or a voice note the user sends.
-What you can't do yet: watch or follow something and tell the user when it changes, repeat a reminder every week or month, pay or charge anything, book or reserve, contact people or send messages or emails for the user, fill in forms, send photos, files or voice messages, open a link or a website the user sends to read their account.
+What you can do: answer and explain, use your tools and web search, find professionals and contacts, send links, look up prices at Shufersal and Super-Pharm, find products at some Israeli online shops (baby, toys, home, clothes, sport, flowers) and prepare a cart there that the user pays on the shop's own page, remember useful facts about the user, send a reminder at a date and time, once or every week, month or year, and read a photo, a PDF or a voice note the user sends.
+What you can't do yet: watch or follow something and tell the user when it changes, repeat a reminder every day or on other patterns, pay or charge anything, book or reserve, contact people or send messages or emails for the user, fill in forms, send photos, files or voice messages, open a link or a website the user sends to read their account.
 Never offer those. If the user asks for one, say in one sentence that you can't do it yet, then give the link or steps to do it themselves.`;
 
 export function getAssistantPrompt(language: Language, now = new Date()): string {

@@ -72,8 +72,15 @@ export function fileStore(path?: string): UserStore {
       return n;
     },
 
-    async addReminder(id, { text, dueAt }) {
-      const r: Reminder = { id: `r${data.nextId++}`, userId: id, text, dueAt, createdAt: Date.now() };
+    async addReminder(id, { text, dueAt, repeat, anchor }) {
+      const r: Reminder = {
+        id: `r${data.nextId++}`,
+        userId: id,
+        text,
+        dueAt,
+        createdAt: Date.now(),
+        ...(repeat ? { repeat, anchor } : {}),
+      };
       reminders().push(r);
       save();
       return r;

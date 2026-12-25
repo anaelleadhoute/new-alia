@@ -41,7 +41,7 @@ export interface UserStore {
   deleteAllMemories(id: string): Promise<number>;
 
   // Reminders (see reminders/). Waiting ones only: a sent or cancelled reminder is removed.
-  addReminder(id: string, reminder: { text: string; dueAt: number }): Promise<Reminder>;
+  addReminder(id: string, reminder: Pick<Reminder, 'text' | 'dueAt' | 'repeat' | 'anchor'>): Promise<Reminder>;
   /** This user's waiting reminders, soonest first. */
   listReminders(id: string): Promise<Reminder[]>;
   cancelReminder(id: string, reminderId: string): Promise<boolean>;
@@ -49,7 +49,7 @@ export interface UserStore {
   dueReminders(now: number, limit?: number): Promise<Reminder[]>;
   /** Removes a reminder from the waiting list and returns it; null if another run already took it. */
   claimReminder(reminderId: string): Promise<Reminder | null>;
-  /** Puts a claimed reminder back after a failed send. */
+  /** Puts a claimed reminder back: after a failed send, or with its next date when it repeats. */
   restoreReminder(reminder: Reminder): Promise<void>;
 }
 
