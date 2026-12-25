@@ -24,6 +24,7 @@ import { firestoreStore } from './memory/firestore-store';
 import { userId } from './memory/store';
 import { deliverDue, Delivery } from './reminders/deliver';
 import { keepTyping } from './chat/typing';
+import { keepingIsOn } from './conversations/log';
 import { Attachment, kindOf, MAX_BYTES } from './chat/attachments';
 
 const store = firestoreStore();
@@ -155,11 +156,23 @@ app.get('/privacy', (_req: Request, res: Response) => {
 This is a testing environment.</p>
 <h2>What we process</h2>
 <p>When you message the assistant, the text of your message is processed to generate a reply.
-Messages may be sent to our AI provider (OpenAI) solely to produce that reply.</p>
+Messages are sent to our AI provider (OpenAI) to produce that reply.</p>
 <p>To help you without asking the same questions again, the assistant keeps your recent conversation
 (for 24 hours) and short notes about you that you shared, such as your city or your children's school grade.
 It never keeps ID, passport, card or bank numbers. Ask "what do you remember about me?" to see these notes,
 "forget …" to remove one, or "delete everything" to erase them all.</p>
+<h2>During the test: conversations kept to improve the assistant</h2>
+<p>This service is open to invited testers only. After the assistant has told you so in the chat, we also keep the text of
+your messages and of its replies, with the date, language, tools used, response time and errors, to find out what to improve.</p>
+<ul>
+<li>We do not store your name or phone number with these messages, and we hide e-mail addresses and long numbers (such as phone, ID
+or card numbers). Other details you write, such as your city or a health question, remain in the text.</li>
+<li>Photos, PDFs and voice recordings are not kept. The text of a voice note is.</li>
+<li>They are deleted automatically after 30 days, or at once if you write "delete everything". "Forget …" removes a note about you,
+not these messages.</li>
+<li>Only the two people who develop the assistant read them. OpenAI also processes them to prepare a weekly report, in which
+examples are short and anonymised.</li>
+</ul>
 <h2>What we do not do</h2>
 <p>We do not sell your data. We do not use it for advertising.</p>
 <h2>Contact</h2>
@@ -237,6 +250,7 @@ app.post('/webhook', async (req: Request, res: Response) => {
     const turn = await answerTurn({
       store, phone: from, text, name, defaultLanguage: DEFAULT_LANG, attachments,
       notify: (m) => sendWhatsApp(phoneNumberId, from, m),
+      keepConversations: keepingIsOn(),
     });
     console.log(`[lean] (${turn.language}) answered${turn.isNew ? ' a new user' : ''}`);
 
@@ -273,11 +287,18 @@ export const leanbot = functions
   .runWith({ timeoutSeconds: 120, memory: '512MB', minInstances: 1, maxInstances: 5 })
   .https.onRequest(app);
 
-/** Every 5 minutes: send the reminders that are due. */
+/** Every 5 minutes: send the reminders that are due, and delete the test conversations older than 30 days. */
 export const leanReminders = functions
   .runWith({ timeoutSeconds: 120, memory: '256MB' })
   .pubsub.schedule('every 5 minutes')
   .onRun(async () => {
+    // Even when keeping is off: what was kept before must still go.
+    try {
+      const old = await store.deleteOldExchanges();
+      if (old) console.log(`[lean] deleted ${old} old test exchange(s)`);
+    } catch (err: any) {
+      console.error('[lean] deleting old test conversations failed:', err?.message || err);
+    }
     const r = await sendDueReminders();
     if (r.sent || r.failed || r.dropped || r.waiting) console.log(`[lean] reminders: ${JSON.stringify(r)}`);
     return null;
