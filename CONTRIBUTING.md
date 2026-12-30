@@ -4,9 +4,9 @@ How we change the code without stepping on each other. Short on purpose: read it
 
 ## The rule: nobody pushes to `main`
 
-Every change goes through a branch and a pull request, and Anaelle approves it before it is merged. This applies to everyone, including changes made with Claude.
+Every change goes through a branch and a pull request. Anaelle and Ruben can both merge, without waiting for an approval. This applies to everyone, including changes made with Claude.
 
-GitHub does not enforce this on our plan, so it is an agreement: please don't push to `main` directly.
+GitHub requires a pull request, but it does not require an approval or green checks: look at the "Checks" tab before you merge, and ask the other person to read a change you are unsure about.
 
 ## Tickets live in Jira
 
@@ -60,7 +60,7 @@ A conflict happens when two people change the same lines of the same file. To ke
 
 ## Tests
 
-Every push and pull request runs the checks automatically (the "Checks" tab on GitHub). A red ✗ means something is broken: fix it before asking for approval.
+Every push and pull request runs the checks automatically (the "Checks" tab on GitHub). A red ✗ means something is broken: fix it before merging.
 
 To run them yourself, from `functions/`:
 
@@ -93,7 +93,7 @@ From `functions/`, `npm run chat` opens the terminal chat (see the top of `scrip
   Do not use `npm run deploy`: it has no `--project`.
 - **Touch the live project `what-the-gpt`.** We don't have access, and `cert.json` is not to be used for it.
 
-## Checklist for a pull request
+## Checklist before merging a pull request
 
 - [ ] Branch from the latest `main`, named after the Jira ticket (`ruben/WA-31-…`)
 - [ ] The Jira key in the pull request title and the commit messages
