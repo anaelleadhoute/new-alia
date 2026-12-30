@@ -5,6 +5,14 @@ Newest entries at the top. Dates are absolute.
 
 ---
 
+## 2026-12-30 — Ruben can merge and deploy too (WA-64)
+
+- GitHub: `main` still needs a pull request, but no longer an approval (1 before, 0 now). Green checks are not required
+  by GitHub either, so look at them before merging.
+- Ruben can also put the test bot online. Both `functions/.env` files must stay the same.
+- `CLAUDE.md` and `CONTRIBUTING.md` corrected to match. No code changed.
+- **Not done:** Ruben's first merge and first deploy have not been tried yet.
+
 ## 2026-12-25 — A project guide for Claude Code (WA-64)
 
 - `CLAUDE.md`: Claude Code reads it at the start of every session. What Alia is, how a message travels, where things are,

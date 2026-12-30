@@ -12,7 +12,8 @@ Read `CONTRIBUTING.md` before changing anything, and the top entries of `WORKLOG
 
 - **Never touch the live project `what-the-gpt`.** It is the *default* in `.firebaserc`, so every Firebase or gcloud
   command needs `--project alia-test-7e33c`. Never run `npm run deploy`: it has no `--project`.
-- **Never push to `main`.** One Jira ticket = one branch = one pull request, merged by Anaelle.
+- **Never push to `main`.** One Jira ticket = one branch = one pull request. Anaelle and Ruben can both merge;
+  Claude merges only when one of them asks.
 - **Never show, commit or ask for a key in the chat.** Keys go in `functions/.env` (ignored by Git), typed in by their
   owner. This repo is public: no phone numbers or personal data either.
 - **Never handle bank cards.** Alia prepares the cart and gives the shop's own payment link.
@@ -62,7 +63,8 @@ Only when asked, from an up-to-date `main`:
 npx firebase-tools@14 deploy --only functions:leanbot,functions:leanReminders --project alia-test-7e33c
 ```
 
-`functions/.env` is sent along, so a changed setting also needs a deploy. Afterwards, send a WhatsApp message to the test
+Anaelle and Ruben can both do it. `functions/.env` is sent along and replaces the settings online: an out-of-date copy can
+stop Alia from replying, so both copies must be the same. A changed setting also needs a deploy. Afterwards, send a WhatsApp message to the test
 number and check the logs:
 
 ```bash
